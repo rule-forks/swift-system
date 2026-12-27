@@ -64,7 +64,7 @@ extension FilePath {
         public func withPlatformString<Result>(
             _ body: (UnsafePointer<CInterop.PlatformChar>) throws -> Result
         ) rethrows -> Result {
-            return try _withPlatformString(body)
+            return unsafe try _withPlatformString(body)
         }
     #endif
 }

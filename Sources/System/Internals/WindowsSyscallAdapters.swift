@@ -29,15 +29,15 @@
     ) -> CInt {
         let decodedFlags = DecodedOpenFlags(oflag)
 
-        var saAttrs = SECURITY_ATTRIBUTES(
+        var saAttrs = unsafe SECURITY_ATTRIBUTES(
             nLength: DWORD(MemoryLayout<SECURITY_ATTRIBUTES>.size),
             lpSecurityDescriptor: nil,
             bInheritHandle: decodedFlags.bInheritHandle
         )
 
         guard
-            let hFile = try? path.withCanonicalPathRepresentation({ path in
-                CreateFileW(
+            let hFile = unsafe try? path.withCanonicalPathRepresentation({ path in
+                unsafe CreateFileW(
                     path,
                     decodedFlags.dwDesiredAccess,
                     FILE_SHARE_DELETE
@@ -48,7 +48,7 @@
                     decodedFlags.dwFlagsAndAttributes,
                     nil
                 )
-            }), hFile != INVALID_HANDLE_VALUE
+            }), unsafe hFile != INVALID_HANDLE_VALUE
         else {
             ucrt._set_errno(_mapWindowsErrorToErrno(GetLastError()))
             return -1
@@ -65,26 +65,26 @@
     ) -> CInt {
         let actualMode = mode & ~_umask.load(ordering: .relaxed)
 
-        guard let pSD = _createSecurityDescriptor(from: actualMode, for: .file) else {
+        guard let pSD = unsafe _createSecurityDescriptor(from: actualMode, for: .file) else {
             ucrt._set_errno(_mapWindowsErrorToErrno(GetLastError()))
             return -1
         }
 
         defer {
-            pSD.deallocate()
+            unsafe pSD.deallocate()
         }
 
         let decodedFlags = DecodedOpenFlags(oflag)
 
-        var saAttrs = SECURITY_ATTRIBUTES(
+        var saAttrs = unsafe SECURITY_ATTRIBUTES(
             nLength: DWORD(MemoryLayout<SECURITY_ATTRIBUTES>.size),
             lpSecurityDescriptor: pSD,
             bInheritHandle: decodedFlags.bInheritHandle
         )
 
         guard
-            let hFile = try? path.withCanonicalPathRepresentation({ path in
-                CreateFileW(
+            let hFile = unsafe try? path.withCanonicalPathRepresentation({ path in
+                unsafe CreateFileW(
                     path,
                     decodedFlags.dwDesiredAccess,
                     FILE_SHARE_DELETE
@@ -95,7 +95,7 @@
                     decodedFlags.dwFlagsAndAttributes,
                     nil
                 )
-            }), hFile != INVALID_HANDLE_VALUE
+            }), unsafe hFile != INVALID_HANDLE_VALUE
         else {
             ucrt._set_errno(_mapWindowsErrorToErrno(GetLastError()))
             return -1
@@ -124,7 +124,7 @@
         _ buf: UnsafeMutableRawPointer!,
         _ nbyte: Int
     ) -> Int {
-        Int(_read(fd, buf, numericCast(nbyte)))
+        unsafe Int(_read(fd, buf, numericCast(nbyte)))
     }
 
     @inline(__always)
@@ -133,7 +133,7 @@
         _ buf: UnsafeRawPointer!,
         _ nbyte: Int
     ) -> Int {
-        Int(_write(fd, buf, numericCast(nbyte)))
+        unsafe Int(_write(fd, buf, numericCast(nbyte)))
     }
 
     @inline(__always)
@@ -176,14 +176,14 @@
             return -1
         }
 
-        guard let hFile: HANDLE = HANDLE(bitPattern: handle) else { preconditionFailure("a descriptor names a handle") }
+        guard let hFile: HANDLE = unsafe HANDLE(bitPattern: handle) else { preconditionFailure("a descriptor names a handle") }
 
-        var ovlOverlapped: OVERLAPPED = OVERLAPPED()
-        ovlOverlapped.OffsetHigh = DWORD(UInt32(offset >> 32) & 0xffff_ffff)
-        ovlOverlapped.Offset = DWORD(UInt32(offset >> 0) & 0xffff_ffff)
+        var ovlOverlapped: OVERLAPPED = unsafe OVERLAPPED()
+        unsafe ovlOverlapped.OffsetHigh = DWORD(UInt32(offset >> 32) & 0xffff_ffff)
+        unsafe ovlOverlapped.Offset = DWORD(UInt32(offset >> 0) & 0xffff_ffff)
 
         var nNumberOfBytesRead: DWORD = 0
-        if !ReadFile(hFile, buf, DWORD(nbyte), &nNumberOfBytesRead, &ovlOverlapped) {
+        if unsafe !ReadFile(hFile, buf, DWORD(nbyte), &nNumberOfBytesRead, &ovlOverlapped) {
             ucrt._set_errno(_mapWindowsErrorToErrno(GetLastError()))
             return Int(-1)
         }
@@ -208,14 +208,14 @@
             return -1
         }
 
-        guard let hFile: HANDLE = HANDLE(bitPattern: handle) else { preconditionFailure("a descriptor names a handle") }
+        guard let hFile: HANDLE = unsafe HANDLE(bitPattern: handle) else { preconditionFailure("a descriptor names a handle") }
 
-        var ovlOverlapped: OVERLAPPED = OVERLAPPED()
-        ovlOverlapped.OffsetHigh = DWORD(UInt32(offset >> 32) & 0xffff_ffff)
-        ovlOverlapped.Offset = DWORD(UInt32(offset >> 0) & 0xffff_ffff)
+        var ovlOverlapped: OVERLAPPED = unsafe OVERLAPPED()
+        unsafe ovlOverlapped.OffsetHigh = DWORD(UInt32(offset >> 32) & 0xffff_ffff)
+        unsafe ovlOverlapped.Offset = DWORD(UInt32(offset >> 0) & 0xffff_ffff)
 
         var nNumberOfBytesWritten: DWORD = 0
-        if !WriteFile(
+        if unsafe !WriteFile(
             hFile,
             buf,
             DWORD(nbyte),
@@ -233,7 +233,7 @@
         _ fds: UnsafeMutablePointer<Int32>,
         bytesReserved: UInt32 = 0
     ) -> CInt {
-        return _pipe(fds, bytesReserved, _O_BINARY | _O_NOINHERIT)
+        return unsafe _pipe(fds, bytesReserved, _O_BINARY | _O_NOINHERIT)
     }
 
     @inline(__always)
@@ -242,7 +242,7 @@
         bytesReserved: UInt32 = 0,
         _ oflag: Int32
     ) -> CInt {
-        return _pipe(fds, bytesReserved, _O_BINARY | oflag)
+        return unsafe _pipe(fds, bytesReserved, _O_BINARY | oflag)
     }
 
     @inline(__always)
@@ -253,11 +253,11 @@
             return -1
         }
 
-        guard let hFile: HANDLE = HANDLE(bitPattern: handle) else { preconditionFailure("a descriptor names a handle") }
+        guard let hFile: HANDLE = unsafe HANDLE(bitPattern: handle) else { preconditionFailure("a descriptor names a handle") }
         let liDesiredLength = LARGE_INTEGER(QuadPart: LONGLONG(length))
         var liCurrentOffset = LARGE_INTEGER(QuadPart: 0)
 
-        if !SetFilePointerEx(
+        if unsafe !SetFilePointerEx(
             hFile,
             liCurrentOffset,
             &liCurrentOffset,
@@ -267,10 +267,10 @@
             return -1
         }
         defer {
-            _ = SetFilePointerEx(hFile, liCurrentOffset, nil, FILE_BEGIN)
+            _ = unsafe SetFilePointerEx(hFile, liCurrentOffset, nil, FILE_BEGIN)
         }
 
-        if !SetFilePointerEx(hFile, liDesiredLength, nil, FILE_BEGIN)
+        if unsafe !SetFilePointerEx(hFile, liDesiredLength, nil, FILE_BEGIN)
             || !SetEndOfFile(hFile)
         {
             ucrt._set_errno(_mapWindowsErrorToErrno(GetLastError()))
@@ -288,7 +288,7 @@
         let actualMode = mode & ~_umask.load(ordering: .relaxed)
 
         guard
-            let pSD = _createSecurityDescriptor(
+            let pSD = unsafe _createSecurityDescriptor(
                 from: actualMode,
                 for: .directory
             )
@@ -297,16 +297,16 @@
             return -1
         }
         defer {
-            pSD.deallocate()
+            unsafe pSD.deallocate()
         }
 
-        var saAttrs = SECURITY_ATTRIBUTES(
+        var saAttrs = unsafe SECURITY_ATTRIBUTES(
             nLength: DWORD(MemoryLayout<SECURITY_ATTRIBUTES>.size),
             lpSecurityDescriptor: pSD,
             bInheritHandle: false
         )
 
-        guard (try? path.withCanonicalPathRepresentation({ path in CreateDirectoryW(path, &saAttrs) })) == true else {
+        guard unsafe (try? path.withCanonicalPathRepresentation({ path in unsafe CreateDirectoryW(path, &saAttrs) })) == true else {
             ucrt._set_errno(_mapWindowsErrorToErrno(GetLastError()))
             return -1
         }
@@ -318,7 +318,7 @@
     internal func rmdir(
         _ path: UnsafePointer<CInterop.PlatformChar>
     ) -> CInt {
-        guard (try? path.withCanonicalPathRepresentation({ path in RemoveDirectoryW(path) })) == true else {
+        guard unsafe (try? path.withCanonicalPathRepresentation({ path in unsafe RemoveDirectoryW(path) })) == true else {
             ucrt._set_errno(_mapWindowsErrorToErrno(GetLastError()))
             return -1
         }
@@ -467,17 +467,17 @@
 
             var dwLength = DWORD(0)
 
-            if GetTokenInformation(
+            if unsafe GetTokenInformation(
                 hToken,
                 ticTokenClass,
                 buffer,
                 DWORD(capacity),
                 &dwLength
             ) {
-                return UnsafePointer(buffer.assumingMemoryBound(to: T.self))
+                return unsafe UnsafePointer(buffer.assumingMemoryBound(to: T.self))
             }
 
-            buffer.deallocate()
+            unsafe buffer.deallocate()
 
             capacity = Int(dwLength)
         }
@@ -518,7 +518,7 @@
         var everyone: PSID? = nil
 
         guard
-            AllocateAndInitializeSid(
+            unsafe AllocateAndInitializeSid(
                 &SIDAuthWorld,
                 1,
                 SECURITY_WORLD_RID,
@@ -534,17 +534,17 @@
         else {
             return nil
         }
-        guard let everyone else {
+        guard let everyone = unsafe everyone else {
             return nil
         }
         defer {
-            FreeSid(everyone)
+            unsafe FreeSid(everyone)
         }
 
-        guard let hToken = GetCurrentThreadEffectiveToken() else { preconditionFailure("a thread has an effective token") }
+        guard let hToken = unsafe GetCurrentThreadEffectiveToken() else { preconditionFailure("a thread has an effective token") }
 
         guard
-            let pTokenUser = getTokenInformation(
+            let pTokenUser = unsafe getTokenInformation(
                 of: TOKEN_USER.self,
                 hToken: hToken,
                 ticTokenClass: TokenUser
@@ -553,11 +553,11 @@
             return nil
         }
         defer {
-            pTokenUser.deallocate()
+            unsafe pTokenUser.deallocate()
         }
 
         guard
-            let pTokenPrimaryGroup = getTokenInformation(
+            let pTokenPrimaryGroup = unsafe getTokenInformation(
                 of: TOKEN_PRIMARY_GROUP.self,
                 hToken: hToken,
                 ticTokenClass: TokenPrimaryGroup
@@ -566,13 +566,13 @@
             return nil
         }
         defer {
-            pTokenPrimaryGroup.deallocate()
+            unsafe pTokenPrimaryGroup.deallocate()
         }
 
-        guard let user = pTokenUser.pointee.User.Sid else { preconditionFailure("a user token names a user") }
-        guard let group = pTokenPrimaryGroup.pointee.PrimaryGroup else { preconditionFailure("a group token names a group") }
+        guard let user = unsafe pTokenUser.pointee.User.Sid else { preconditionFailure("a user token names a user") }
+        guard let group = unsafe pTokenPrimaryGroup.pointee.PrimaryGroup else { preconditionFailure("a group token names a group") }
 
-        var eas = [
+        var eas = unsafe [
             EXPLICIT_ACCESS_W(
                 grfAccessPermissions: ownerRights,
                 grfAccessMode: GRANT_ACCESS,
@@ -615,7 +615,7 @@
         ]
 
         if ownerDenyRights != 0 {
-            eas.append(
+            unsafe eas.append(
                 EXPLICIT_ACCESS_W(
                     grfAccessPermissions: ownerDenyRights,
                     grfAccessMode: DENY_ACCESS,
@@ -633,7 +633,7 @@
         }
 
         if groupDenyRights != 0 {
-            eas.append(
+            unsafe eas.append(
                 EXPLICIT_ACCESS_W(
                     grfAccessPermissions: groupDenyRights,
                     grfAccessMode: DENY_ACCESS,
@@ -652,7 +652,7 @@
 
         var pACL: PACL? = nil
         guard
-            SetEntriesInAclW(
+            unsafe SetEntriesInAclW(
                 ULONG(eas.count),
                 &eas,
                 nil,
@@ -662,13 +662,13 @@
             return nil
         }
         defer {
-            LocalFree(pACL)
+            unsafe LocalFree(pACL)
         }
 
-        var descriptor = SECURITY_DESCRIPTOR()
+        var descriptor = unsafe SECURITY_DESCRIPTOR()
 
         guard
-            InitializeSecurityDescriptor(
+            unsafe InitializeSecurityDescriptor(
                 &descriptor,
                 SECURITY_DESCRIPTOR_REVISION
             )
@@ -677,7 +677,7 @@
         }
 
         guard
-            SetSecurityDescriptorControl(
+            unsafe SetSecurityDescriptorControl(
                 &descriptor,
                 SE_DACL_PROTECTED,
                 SE_DACL_PROTECTED
@@ -697,19 +697,19 @@
         var dwRelativeSize = DWORD(0)
 
         guard
-            !MakeSelfRelativeSD(&descriptor, nil, &dwRelativeSize)
+            unsafe !MakeSelfRelativeSD(&descriptor, nil, &dwRelativeSize)
                 && GetLastError() == ERROR_INSUFFICIENT_BUFFER
         else {
             return nil
         }
 
-        let pDescriptor = UnsafeMutableRawPointer.allocate(
+        let pDescriptor = unsafe UnsafeMutableRawPointer.allocate(
             byteCount: Int(dwRelativeSize),
             alignment: MemoryLayout<SECURITY_DESCRIPTOR>.alignment
         ).assumingMemoryBound(to: SECURITY_DESCRIPTOR.self)
 
-        guard MakeSelfRelativeSD(&descriptor, pDescriptor, &dwRelativeSize) else {
-            pDescriptor.deallocate()
+        guard unsafe MakeSelfRelativeSD(&descriptor, pDescriptor, &dwRelativeSize) else {
+            unsafe pDescriptor.deallocate()
             return nil
         }
 

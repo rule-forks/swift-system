@@ -51,7 +51,7 @@ internal func system_open(
     #if SYSTEM_PACKAGE_DARWIN || (os(Linux) && !os(Android))
         return unsafe kernel_open(path, oflag, 0)
     #else
-        return open(path, oflag)
+        return unsafe open(path, oflag)
     #endif
 }
 
@@ -68,7 +68,7 @@ internal func system_open(
     #if SYSTEM_PACKAGE_DARWIN || (os(Linux) && !os(Android))
         return unsafe kernel_open(path, oflag, mode)
     #else
-        return open(path, oflag, mode)
+        return unsafe open(path, oflag, mode)
     #endif
 }
 
@@ -94,7 +94,7 @@ internal func system_read(
     #if SYSTEM_PACKAGE_DARWIN || (os(Linux) && !os(Android))
         return unsafe kernel_read(fd, UnsafeMutableRawBufferPointer(start: buf ?? emptyBuffer, count: nbyte))
     #else
-        return read(fd, buf, nbyte)
+        return unsafe read(fd, buf, nbyte)
     #endif
 }
 
@@ -119,7 +119,7 @@ internal func system_pread(
             offset
         )
     #else
-        return pread(fd, buf, nbyte, offset)
+        return unsafe pread(fd, buf, nbyte, offset)
     #endif
 }
 
@@ -149,7 +149,7 @@ internal func system_write(
     #if SYSTEM_PACKAGE_DARWIN || (os(Linux) && !os(Android))
         return unsafe kernel_write(fd, UnsafeRawBufferPointer(start: buf ?? UnsafeRawPointer(emptyBuffer), count: nbyte))
     #else
-        return write(fd, buf, nbyte)
+        return unsafe write(fd, buf, nbyte)
     #endif
 }
 
@@ -174,7 +174,7 @@ internal func system_pwrite(
             offset
         )
     #else
-        return pwrite(fd, buf, nbyte, offset)
+        return unsafe pwrite(fd, buf, nbyte, offset)
     #endif
 }
 

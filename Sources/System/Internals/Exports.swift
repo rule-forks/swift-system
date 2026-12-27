@@ -41,7 +41,7 @@ internal typealias _COffT = off_t
     internal var system_errno: CInt {
         get {
             var value: CInt = 0
-            _ = ucrt._get_errno(&value)
+            _ = unsafe ucrt._get_errno(&value)
             return value
         }
         set {
@@ -110,7 +110,7 @@ internal func system_strlen(_ s: UnsafeMutablePointer<CChar>) -> Int {
 
 internal func system_platform_strlen(_ s: UnsafePointer<CInterop.PlatformChar>) -> Int {
     #if os(Windows)
-        return wcslen(s)
+        return unsafe wcslen(s)
     #else
         return unsafe strlen(s)
     #endif
@@ -138,7 +138,7 @@ extension String {
     internal init?(_platformString platformString: UnsafePointer<CInterop.PlatformChar>) {
         #if os(Windows)
             guard
-                let strRes = String.decodeCString(
+                let strRes = unsafe String.decodeCString(
                     platformString,
                     as: CInterop.PlatformUnicodeEncoding.self,
                     repairingInvalidCodeUnits: false
@@ -157,7 +157,7 @@ extension String {
         _errorCorrectingPlatformString platformString: UnsafePointer<CInterop.PlatformChar>
     ) {
         #if os(Windows)
-            let strRes = String.decodeCString(
+            let strRes = unsafe String.decodeCString(
                 platformString,
                 as: CInterop.PlatformUnicodeEncoding.self,
                 repairingInvalidCodeUnits: true
@@ -213,7 +213,7 @@ internal func makeTLSKey() -> _PlatformTLSKey {
 }
 internal func setTLS(_ key: _PlatformTLSKey, _ p: UnsafeMutableRawPointer?) {
     #if os(Windows)
-        guard FlsSetValue(key, p) else {
+        guard unsafe FlsSetValue(key, p) else {
             fatalError("Unable to set TLS")
         }
     #else
@@ -224,7 +224,7 @@ internal func setTLS(_ key: _PlatformTLSKey, _ p: UnsafeMutableRawPointer?) {
 }
 internal func getTLS(_ key: _PlatformTLSKey) -> UnsafeMutableRawPointer? {
     #if os(Windows)
-        return FlsGetValue(key)
+        return unsafe FlsGetValue(key)
     #else
         return unsafe pthread_getspecific(key)
     #endif

@@ -28,8 +28,8 @@ extension FileDescriptor {
                 )
             }
         #else
-            return try path.withPlatformString {
-                try FileDescriptor.open(
+            return unsafe try path.withPlatformString {
+                unsafe try FileDescriptor.open(
                     $0,
                     mode,
                     options: options,
@@ -90,7 +90,7 @@ extension FileDescriptor {
             permissions: FilePermissions? = nil,
             retryOnInterrupt: Bool = true
         ) throws -> FileDescriptor {
-            try FileDescriptor._open(
+            unsafe try FileDescriptor._open(
                 path,
                 mode,
                 options: options,
@@ -110,9 +110,9 @@ extension FileDescriptor {
             let oFlag = CInt(mode) | CInt(options)
             let descOrError: Result<CInt, Errno> = valueOrErrno(retryOnInterrupt: retryOnInterrupt) {
                 if let permissions {
-                    return system_open(path, oFlag, permissions.rawValue)
+                    return unsafe system_open(path, oFlag, permissions.rawValue)
                 }
-                return system_open(path, oFlag)
+                return unsafe system_open(path, oFlag)
             }
             return descOrError.map { FileDescriptor(rawValue: $0) }
         }

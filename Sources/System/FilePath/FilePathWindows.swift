@@ -64,28 +64,28 @@ extension SystemString {
 
     extension UnsafePointer where Pointee == CInterop.PlatformChar {
         internal func withCanonicalPathRepresentation<Result>(_ body: (Self) throws -> Result) throws -> Result {
-            let dwLength: DWORD = GetFullPathNameW(self, 0, nil, nil)
+            let dwLength: DWORD = unsafe GetFullPathNameW(self, 0, nil, nil)
             return try withUnsafeTemporaryAllocation(of: WCHAR.self, capacity: Int(dwLength)) { pwszFullPath in
-                guard (1..<dwLength).contains(GetFullPathNameW(self, DWORD(pwszFullPath.count), pwszFullPath.baseAddress, nil)) else {
+                guard unsafe (1..<dwLength).contains(GetFullPathNameW(self, DWORD(pwszFullPath.count), pwszFullPath.baseAddress, nil)) else {
                     throw Errno(rawValue: _mapWindowsErrorToErrno(GetLastError()))
                 }
 
                 if let base = pwszFullPath.baseAddress,
-                    base[0] == UInt8(ascii: "\\"),
-                    base[1] == UInt8(ascii: "\\"),
-                    base[2] == UInt8(ascii: "."),
-                    base[3] == UInt8(ascii: "\\")
+                    unsafe base[0] == UInt8(ascii: "\\"),
+                    unsafe base[1] == UInt8(ascii: "\\"),
+                    unsafe base[2] == UInt8(ascii: "."),
+                    unsafe base[3] == UInt8(ascii: "\\")
                 {
-                    return try body(base)
+                    return unsafe try body(base)
                 }
 
                 var pwszCanonicalPath: LPWSTR?
                 let flags: ULONG = numericCast(PATHCCH_ALLOW_LONG_PATHS.rawValue)
-                let result = PathAllocCanonicalize(pwszFullPath.baseAddress, flags, &pwszCanonicalPath)
-                if let pwszCanonicalPath {
-                    defer { LocalFree(pwszCanonicalPath) }
+                let result = unsafe PathAllocCanonicalize(pwszFullPath.baseAddress, flags, &pwszCanonicalPath)
+                if let pwszCanonicalPath = unsafe pwszCanonicalPath {
+                    defer { unsafe LocalFree(pwszCanonicalPath) }
                     if result == S_OK {
-                        return try body(pwszCanonicalPath)
+                        return unsafe try body(pwszCanonicalPath)
                     }
                 }
                 throw Errno(rawValue: _mapWindowsErrorToErrno(WIN32_FROM_HRESULT(result)))

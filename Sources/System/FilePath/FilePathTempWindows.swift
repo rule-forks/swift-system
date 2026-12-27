@@ -18,12 +18,12 @@
         ) {
             buffer in
 
-            guard GetTempPathW(DWORD(buffer.count), buffer.baseAddress) != 0 else {
+            guard unsafe GetTempPathW(DWORD(buffer.count), buffer.baseAddress) != 0 else {
                 throw Errno(windowsError: GetLastError())
             }
 
             guard let base = buffer.baseAddress else { preconditionFailure("a buffer of MAX_PATH has a base address") }
-            return FilePath(SystemString(platformString: base))
+            return unsafe FilePath(SystemString(platformString: base))
         }
     }
 
@@ -33,14 +33,14 @@
     ) rethrows {
         let searchPath = path.appending("\\*")
 
-        try searchPath.withPlatformString { szPath in
+        unsafe try searchPath.withPlatformString { szPath in
             var findData = WIN32_FIND_DATAW()
-            let hFind = try szPath.withCanonicalPathRepresentation({ szPath in FindFirstFileW(szPath, &findData) })
-            if hFind == INVALID_HANDLE_VALUE {
+            let hFind = unsafe try szPath.withCanonicalPathRepresentation({ szPath in unsafe FindFirstFileW(szPath, &findData) })
+            if unsafe hFind == INVALID_HANDLE_VALUE {
                 throw Errno(windowsError: GetLastError())
             }
             defer {
-                FindClose(hFind)
+                unsafe FindClose(hFind)
             }
 
             repeat {
@@ -53,7 +53,7 @@
                 }
 
                 try body(findData)
-            } while FindNextFileW(hFind, &findData)
+            } while unsafe FindNextFileW(hFind, &findData)
         }
     }
 
@@ -63,10 +63,10 @@
         try forEachFile(at: path) { findData in
             if (findData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0 {
                 let name = withUnsafeBytes(of: findData.cFileName) { bytes in
-                    guard let base = bytes.assumingMemoryBound(to: CInterop.PlatformChar.self).baseAddress else {
+                    guard let base = unsafe bytes.assumingMemoryBound(to: CInterop.PlatformChar.self).baseAddress else {
                         preconditionFailure("a file name has bytes")
                     }
-                    return SystemString(platformString: base)
+                    return unsafe SystemString(platformString: base)
                 }
                 guard let component = FilePath.Component(name) else { preconditionFailure("a file name is one component") }
                 let subpath = path.appending(component)
@@ -77,25 +77,25 @@
 
         try forEachFile(at: path) { findData in
             let name = withUnsafeBytes(of: findData.cFileName) { bytes in
-                guard let base = bytes.assumingMemoryBound(to: CInterop.PlatformChar.self).baseAddress else {
+                guard let base = unsafe bytes.assumingMemoryBound(to: CInterop.PlatformChar.self).baseAddress else {
                     preconditionFailure("a file name has bytes")
                 }
-                return SystemString(platformString: base)
+                return unsafe SystemString(platformString: base)
             }
             guard let component = FilePath.Component(name) else { preconditionFailure("a file name is one component") }
             let subpath = path.appending(component)
 
             if (findData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0 {
-                try subpath.withPlatformString { subpath in
-                    if try !subpath.withCanonicalPathRepresentation({ DeleteFileW($0) }) {
+                unsafe try subpath.withPlatformString { subpath in
+                    if unsafe try !subpath.withCanonicalPathRepresentation({ unsafe DeleteFileW($0) }) {
                         throw Errno(windowsError: GetLastError())
                     }
                 }
             }
         }
 
-        try path.withPlatformString {
-            if try !$0.withCanonicalPathRepresentation({ RemoveDirectoryW($0) }) {
+        unsafe try path.withPlatformString {
+            if unsafe try !$0.withCanonicalPathRepresentation({ unsafe RemoveDirectoryW($0) }) {
                 throw Errno(windowsError: GetLastError())
             }
         }

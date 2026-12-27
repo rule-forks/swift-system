@@ -9,7 +9,7 @@
 
 #if os(Windows)
 
-    import WinSDK
+    package import WinSDK
 
     @_transparent
     internal var CREATE_ALWAYS: DWORD {
