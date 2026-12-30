@@ -40,6 +40,7 @@ extension FileDescriptor {
     }
 }
 
+@available(Windows, unavailable)
 @available(System 0.0.1, *)
 extension CInt {
     @inlinable internal init(_ brand: FileDescriptor.DuplicateOptions) { self = brand.rawValue }

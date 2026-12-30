@@ -13,8 +13,8 @@
 #if SYSTEM_PACKAGE_DARWIN
     public import Darwin
 #elseif os(Windows)
-    public import ucrt
-    public import WinSDK
+    import ucrt
+    import WinSDK
 #elseif canImport(Glibc)
     #if os(Linux)
         import CSystemStatFS
